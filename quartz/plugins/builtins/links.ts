@@ -86,10 +86,33 @@ export function pageExists(allSlugs: readonly string[], full: string): boolean {
   return false
 }
 
+/**
+ * An external link worth showing in the graph: an http(s) URL on another site (links to the
+ * site's own baseUrl are pages already, or pages that don't exist). Returns the URL without its
+ * fragment, or undefined.
+ */
+function graphableExternalUrl(href: string, siteHost: string | undefined): string | undefined {
+  let url: URL
+  try {
+    url = new URL(href)
+  } catch {
+    return undefined
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return undefined
+  if (siteHost && url.hostname === siteHost) return undefined
+  url.hash = ""
+  return url.href
+}
+
 export const Links: QuartzTransformerPlugin<LinksConfig> = (userOpts) => {
   const opts = { ...linksDefaults, ...userOpts }
   return {
     name: "Links",
+    // external URLs of a page, for the graph's external-site nodes
+    extendContentIndex: ({ fileData }) => {
+      const external = fileData.externalLinks
+      return external && external.length > 0 ? { externalLinks: external } : undefined
+    },
     htmlPlugins(ctx) {
       return [
         () => {
@@ -97,6 +120,8 @@ export const Links: QuartzTransformerPlugin<LinksConfig> = (userOpts) => {
             const fileSlug = file.data.slug as FullSlug
             const curSlug = simplifySlug(fileSlug)
             const outgoing: Set<SimpleSlug> = new Set()
+            const externalOutgoing: Set<string> = new Set()
+            const siteHost = ctx.cfg.configuration.baseUrl?.split("/")[0]
             const transformOptions: TransformOptions = {
               strategy: opts.markdownLinkResolution,
               allSlugs: ctx.allSlugs,
@@ -175,6 +200,11 @@ export const Links: QuartzTransformerPlugin<LinksConfig> = (userOpts) => {
                   classes.push("alias")
                 }
                 node.properties.className = classes
+
+                if (isExternal) {
+                  const url = graphableExternalUrl(dest, siteHost)
+                  if (url) externalOutgoing.add(url)
+                }
 
                 if (isExternal && opts.openLinksInNewTab) {
                   node.properties.target = "_blank"
@@ -257,9 +287,17 @@ export const Links: QuartzTransformerPlugin<LinksConfig> = (userOpts) => {
             }
 
             file.data.links = [...outgoing]
+            file.data.externalLinks = [...externalOutgoing]
           }
         },
       ]
     },
+  }
+}
+
+declare module "vfile" {
+  interface DataMap {
+    /** http(s) URLs on other sites that this page links to (built-in links). */
+    externalLinks: string[]
   }
 }

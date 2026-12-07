@@ -105,7 +105,7 @@ plugins:
     enabled: true
   - source: "@quartz-community/tag-page"
     enabled: true
-  - source: "@quartz-community/graph"
+  - source: "./plugins/graph-external"
     enabled: true
     layout:
       position: right

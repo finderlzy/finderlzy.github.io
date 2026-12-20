@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=./quartz/plugins/quartz-plugins.schema.json
 configuration:
   pageTitle: "finderlzy's blog"
+  # 留空：“ | 站名”后缀在 Head.tsx 里加（首页不加），避免 og-image 插件把它画进分享图
   pageTitleSuffix: ""
   enableSPA: true
   enablePopovers: true

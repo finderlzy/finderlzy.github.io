@@ -11,6 +11,7 @@ import { i18n } from "../../i18n"
 import { FilePath, FullSlug, SimpleSlug, joinSegments, simplifySlug } from "../../util/path"
 import { ContentDetails, ContentIndexExtension, QuartzEmitterPlugin } from "../types"
 import { ProcessedContent, QuartzPluginData } from "../vfile"
+import { toLocalISOString } from "../../util/date"
 
 /**
  * Built-in content index (formerly `@quartz-community/content-index`).
@@ -53,6 +54,7 @@ export const CORE_CONTENT_INDEX_FIELDS = new Set([
   "content",
   "richContent",
   "date",
+  "lastmod",
   "description",
 ])
 
@@ -177,6 +179,8 @@ export function buildContentIndex(
           ? escapeHTML(toHtml(tree as Root, { allowDangerousHtml: true }))
           : undefined,
       date: getDate(data as Parameters<typeof getDate>[0]) ?? new Date(),
+      // 页面上显示的仍是 date（创建时间），sitemap 用修改时间
+      lastmod: (data.dates as { modified?: Date } | undefined)?.modified,
       description: (data.description as string | undefined) ?? "",
     }
     index.set(slug, applyContentIndexExtensions(ctx, extensions, entry, data))
@@ -191,13 +195,20 @@ async function write(ctx: BuildCtx, slug: string, ext: string, content: string):
   return pathToPage
 }
 
+// 标签页（含 tags/ 本身）大多只有一两篇文章，是薄内容，不进 sitemap 和 RSS
+const isTagPage = (slug: FullSlug) => slug.startsWith("tags/")
+
 function generateSiteMap(cfg: GlobalConfiguration, idx: ContentIndexMap): string {
   const base = cfg.baseUrl ?? ""
-  const createURLEntry = (slug: SimpleSlug, content: ContentDetails): string => `<url>
+  const createURLEntry = (slug: SimpleSlug, content: ContentDetails): string => {
+    const lastmod = content.lastmod ?? content.date
+    return `<url>
     <loc>https://${joinSegments(base, encodeURI(slug))}</loc>
-    ${content.date && `<lastmod>${content.date.toISOString()}</lastmod>`}
+    ${lastmod ? `<lastmod>${toLocalISOString(lastmod)}</lastmod>` : ""}
   </url>`
+  }
   const urls = Array.from(idx)
+    .filter(([slug]) => !isTagPage(slug))
     .map(([slug, content]) => createURLEntry(simplifySlug(slug), content))
     .join("")
   return `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>`
@@ -215,6 +226,7 @@ function generateRSSFeed(cfg: GlobalConfiguration, idx: ContentIndexMap, limit?:
   </item>`
 
   const items = Array.from(idx)
+    .filter(([slug]) => !isTagPage(slug) && slug !== "index")
     .sort(([_, f1], [__, f2]) => {
       if (f1.date && f2.date) return f2.date.getTime() - f1.date.getTime()
       if (f1.date && !f2.date) return -1
@@ -243,10 +255,12 @@ function generateRSSFeed(cfg: GlobalConfiguration, idx: ContentIndexMap, limit?:
 /** Entries as written to contentIndex.json (date and description are RSS/sitemap-only). */
 export function serializeContentIndex(idx: ContentIndexMap): string {
   const simplified = Object.fromEntries(
-    Array.from(idx).map(([slug, { date: _date, description: _description, ...rest }]) => [
-      slug,
-      rest,
-    ]),
+    Array.from(idx).map(
+      ([slug, { date: _date, lastmod: _lastmod, description: _description, ...rest }]) => [
+        slug,
+        rest,
+      ],
+    ),
   )
   return JSON.stringify(simplified)
 }

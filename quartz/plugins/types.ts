@@ -33,6 +33,8 @@ export type ContentDetails = {
   richContent?: string
   /** RSS / sitemap only — not written to contentIndex.json. */
   date?: Date
+  /** 最后修改时间（没有就是创建时间），只给 sitemap 的 <lastmod> 用，不写进 contentIndex.json。 */
+  lastmod?: Date
   /** RSS / sitemap only — not written to contentIndex.json. */
   description?: string
   /** Fields added by plugins through `extendContentIndex`. */

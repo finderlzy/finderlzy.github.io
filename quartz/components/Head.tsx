@@ -4,6 +4,7 @@ import { CSSResourceToStyleElement, JSResourceToScriptElement } from "../util/re
 import { googleFontHref, googleFontSubsetHref } from "../util/theme"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { unescapeHTML } from "../util/escape"
+import { toLocalISOString } from "../util/date"
 
 export default (() => {
   const Head: QuartzComponent = ({
@@ -12,9 +13,12 @@ export default (() => {
     externalResources,
     ctx,
   }: QuartzComponentProps) => {
-    const titleSuffix = cfg.pageTitleSuffix ?? ""
-    const title =
-      (fileData.frontmatter?.title ?? i18n(cfg.locale).propertyDefaults.title) + titleSuffix
+    const isHome = fileData.slug === "index"
+    // 浏览器标题加上“ | 站名”；首页标题本身就是站名，不再重复。
+    // 后缀不写进 pageTitleSuffix：og-image 插件也读它，会把站名画进每张分享图（首页会变成“站名 | 站名”）。
+    const titleSuffix = cfg.pageTitleSuffix || (isHome ? "" : ` | ${cfg.pageTitle}`)
+    const pageTitle = fileData.frontmatter?.title ?? i18n(cfg.locale).propertyDefaults.title
+    const title = pageTitle + titleSuffix
     const description =
       fileData.frontmatter?.socialDescription ??
       fileData.frontmatter?.description ??
@@ -40,14 +44,55 @@ export default (() => {
       !fileData.slug!.endsWith("index") &&
       !fileData.slug!.startsWith("tags/")
     const isoDate = (d: unknown) =>
-      d instanceof Date && !isNaN(d.getTime()) ? d.toISOString() : undefined
-    // Without a frontmatter date, the published date is only the build time.
-    const published =
-      isArticle && fileData.frontmatter?.published ? isoDate(fileData.dates?.published) : undefined
+      d instanceof Date && !isNaN(d.getTime()) ? toLocalISOString(d) : undefined
+    // 发布时间取创建时间（created），修改时间取 modified（没写时就是 created）
+    const published = isArticle ? isoDate(fileData.dates?.created) : undefined
     const modified = isArticle ? isoDate(fileData.dates?.modified) : undefined
+    // 博客文章（源文件在 blogs/ 下）是 BlogPosting，其余笔记是 Article
+    const isPost = isArticle && (fileData.relativePath ?? "").startsWith("blogs/")
+    // 标签页大多只有一两篇文章，和 404 一样不进索引，但链接照常跟踪
+    const noindex = isNotFound || fileData.slug!.startsWith("tags/")
 
     const usesCustomOgImage = ctx.cfg.plugins.emitters.some((e) => e.name === "CustomOgImages")
     const ogImageDefaultPath = `https://${cfg.baseUrl}/static/og-image.png`
+    // 与 og-image 插件的 og:image 取法一致：frontmatter 的 socialImage > 生成的图 > 默认图
+    const socialImage = fileData.frontmatter?.socialImage as string | undefined
+    const ogImagePath = !usesCustomOgImage
+      ? ogImageDefaultPath
+      : socialImage
+        ? /^https?:\/\//.test(socialImage)
+          ? socialImage
+          : `https://${cfg.baseUrl}/static/${socialImage}`
+        : fileData.filePath !== undefined
+          ? `https://${cfg.baseUrl}/${fileData.slug}-og-image.webp`
+          : ogImageDefaultPath
+
+    // 结构化数据（JSON-LD）：文章页 BlogPosting / Article，首页 WebSite
+    const author = { "@type": "Person", name: "finderlzy", url: url.toString() }
+    const jsonLd = isArticle
+      ? {
+          "@context": "https://schema.org",
+          "@type": isPost ? "BlogPosting" : "Article",
+          headline: pageTitle,
+          description,
+          datePublished: published,
+          dateModified: modified,
+          author,
+          image: ogImagePath,
+          mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
+          inLanguage: cfg.locale,
+          keywords: fileData.frontmatter?.tags?.length ? fileData.frontmatter.tags : undefined,
+        }
+      : isHome
+        ? {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: cfg.pageTitle,
+            url: url.toString(),
+            description,
+            inLanguage: cfg.locale,
+          }
+        : undefined
 
     const coreStylesheet = css[0]?.content
     const coreScript = js.find(
@@ -76,12 +121,13 @@ export default (() => {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
         <meta property="og:site_name" content={cfg.pageTitle} />
-        <meta property="og:title" content={title} />
+        <meta property="og:locale" content={(cfg.locale ?? "en-US").replace("-", "_")} />
+        <meta property="og:title" content={pageTitle} />
         <meta property="og:type" content={isArticle ? "article" : "website"} />
         {published && <meta property="article:published_time" content={published} />}
         {modified && <meta property="article:modified_time" content={modified} />}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={title} />
+        <meta name="twitter:title" content={pageTitle} />
         <meta name="twitter:description" content={description} />
         <meta property="og:description" content={description} />
         <meta property="og:image:alt" content={description} />
@@ -109,6 +155,7 @@ export default (() => {
 
         <link rel="icon" href={iconPath} />
         <meta name="description" content={description} />
+        {noindex && <meta name="robots" content="noindex, follow" />}
         <meta name="generator" content="Quartz" />
         {/* Google Search Console 站点所有权验证 */}
         <meta name="google-site-verification" content="ZaspVWmHtUhuHTOw16yl43FhyLr_hkydKn5SF_kAVgk" />
@@ -117,6 +164,13 @@ export default (() => {
         {js
           .filter((resource) => resource.loadTime === "beforeDOMReady")
           .map((res) => JSResourceToScriptElement(res, true))}
+        {jsonLd && (
+          <script
+            type="application/ld+json"
+            // 转义 <，避免内容里的 </script> 提前结束脚本
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+          />
+        )}
         {additionalHead.map((resource) => {
           if (typeof resource === "function") {
             return resource(fileData)

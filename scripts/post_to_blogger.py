@@ -29,7 +29,7 @@ from urllib.parse import quote
 SITE_URL = "https://finderlzy.github.io"
 CONTENT_DIR = "content"
 INDEX_PATH = "public/static/contentIndex.json"
-# 只同步中文博客；笔记（notes/）和英文版（en/）不发
+# 只同步博客（blogs/）；笔记（notes/）不发
 SYNC_PREFIXES = ("blogs/",)
 EXCERPT_CHARS = 200
 
@@ -111,7 +111,7 @@ def build_post(entry: dict, md_path: Path) -> tuple[str, str]:
         parts.append(f"<p>标签：{html.escape('、'.join(tags))}</p>")
     parts.append(
         f'<p><a href="{html.escape(url)}">阅读全文 →</a></p>'
-        f'<p><small>本文首发于 <a href="{SITE_URL}/">知行录</a>。</small></p>'
+        f'<p><small>本文首发于 <a href="{SITE_URL}/">finderlzy\'s blog</a>。</small></p>'
     )
     return title, "\n".join(parts)
 

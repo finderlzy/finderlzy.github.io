@@ -1,3 +1,3 @@
 ---
-title: 知行录
+title: "finderlzy's blog"
 ---

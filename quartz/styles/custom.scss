@@ -129,10 +129,6 @@ $colGap: 5px; // 同 variables.scss 里栅格的 columnGap
   & .flex-component > div {
     display: flex;
     align-items: center;
-    // 没有其他语言版本时语言切换不渲染，留下的空壳不能占一个间距
-    &:empty {
-      display: none;
-    }
   }
 
   & .search {
@@ -245,8 +241,7 @@ a.external {
 }
 
 // 首页正文为空，去掉正文和页脚之间那条分割线
-body[data-slug="index"] .center > hr,
-body[data-slug="en/index"] .center > hr {
+body[data-slug="index"] .center > hr {
   display: none;
 }
 

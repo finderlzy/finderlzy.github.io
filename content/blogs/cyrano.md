@@ -22,7 +22,7 @@ tags:
 
 后来有一次，刷到 up 主「[卡普迪姆](https://space.bilibili.com/312249633?spm_id_from=333.337.search-card.all.click)」的视频，他的视频配音是爱音的声音。然后我就在想，那我是不是也可以用我自己喜欢的动漫人物来配音呢？ ^dfb3bd
 
-在我摸索了一段时间之后，发现使用自己喜欢的动漫人物配音这个想法确实可行（具体的探索过程在这里——[[notes/让喜欢的角色替我配音 cyrano（初稿）#^5a806e|探索过程]]），但是手动操作太繁琐了；再加上自己正好学了一段时间后端cyrano-anime-voice-dubbing技术，就想着实践看看。于是就萌生了制作这个自动化工具的想法。
+在我摸索了一段时间之后，发现使用自己喜欢的动漫人物配音这个想法确实可行（具体的探索过程在这里——[[notes/让喜欢的角色替我配音 cyrano（初稿）#^5a806e|探索过程]]），但是手动操作太繁琐了；再加上自己正好学了一段时间后端技术，就想着实践看看。于是就萌生了制作这个自动化工具的想法。
 
 最后就是这个项目啦，前端使用 React 框架，用 Vite 构建；后端使用 Node.js + TypeScript，基于 Cordis 插件框架，数据库使用 SQLite；整个项目用 pnpm 管理 monorepo，用 Docker 和 Docker Compose 打包部署，测试用 Vitest 和 Playwright。
 
@@ -30,7 +30,7 @@ tags:
 
 **配音**。最核心的功能，把要配音的原始材料放上来，文稿或者视频都行。程序先自己配一遍，效果不好（比如第一句和第二句重叠了）再人工处理。
 
-**角色管理**。先补充一些 GPT-SoVITS 和 RCV 的知识：最后要拿来配音的声音，是用 GPT-SoVITS 或者 RVC 合成得到的。关于它们做的事情，简单理解就是预测下一个词该怎么读、该怎么发音，和大模型类似，所以底模、数据集、训练参数都会影响最终的模型。因此，一个角色可以有很多个模型，底模、数据集、训练参数都可以不一样。
+**角色管理**。先补充一些 GPT-SoVITS 和 RVC 的知识：最后要拿来配音的声音，是用 GPT-SoVITS 或者 RVC 合成得到的。关于它们做的事情，简单理解就是预测下一个词该怎么读、该怎么发音，和大模型类似，所以底模、数据集、训练参数都会影响最终的模型。因此，一个角色可以有很多个模型，底模、数据集、训练参数都可以不一样。
 
 **训练**。训练 GPT-SoVITS 和 RVC 的模型，首先会先清洗添加的素材，然后才拿来训练。训练页面是按我自己的想法改的，调整了 GPT-SoVITS 自带 WebUI 的排版，也减少了可调的参数，因为我觉得 GPT-SoVITS 默认的训练参数得到的模型效果已经很不错了。
 
@@ -89,7 +89,7 @@ mkdir -p ~/cyrano && cd ~/cyrano
 curl -L -o compose.yaml https://github.com/finderlzy/cyrano/raw/main/compose.yaml
 ```
 
-最后起启动镜像。
+最后启动镜像。
 ```bash
 docker compose pull
 docker compose up -d
@@ -246,7 +246,7 @@ https://raw.githubusercontent.com/finderlzy/cyrano/main/kaggle/cyrano-compute.ip
 **Settings** 的 **Session options** 里：**Accelerator** 选 **GPU T4 x2**。不要选 P100，计算端用的 PyTorch 不支持它。确认 **Internet** 开着。
 ![[attachments/Pasted image 20261221175835.png]]
 
-右侧 **Input** 里点 **Add Input**，搜第 4 步那本笔记本，把它的输出加进来。**Save Version** → **Save & Run All** → **Save**。![[attachments/Pasted image 20261221175808.png]]
+右侧 **Input** 里点 **Add Input**，搜上一步产出的那本笔记本，把它的输出加进来。**Save Version** → **Save & Run All** → **Save**。![[attachments/Pasted image 20261221175808.png]]
 
 在左下角 **Active Events** 里点开这次运行，看它的日志。几分钟后（要先取计算端程序、起计算端）会出现这样两行：
 ```

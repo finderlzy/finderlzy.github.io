@@ -379,3 +379,50 @@ footer {
       var(--light);
   }
 }
+
+
+// ---- 正文图片 ----
+// 图片单独占一块：Obsidian 里图片常常紧跟在段落文字后面、没有空行，渲染出来和文字在同一个 <p> 里，
+// 两端对齐就会把图片前面那一行当成“非最后一行”去拉满，字距被撑得很宽。
+// 图片改成块级后，它前面的文字自成一个匿名块，最后一行按正常的左对齐排。
+// Obsidian 的 ![[图片]] 会包一层 span.image-embed，所以两种都要算上。
+article p > img,
+article p > .image-embed {
+  display: block;
+}
+
+// 点击放大（脚本在 components/scripts/lightbox.inline.ts）
+article img:not(a img) {
+  cursor: zoom-in;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: rgba(0, 0, 0, 0.85);
+  cursor: zoom-out;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+
+  &.show {
+    opacity: 1;
+  }
+
+  & img {
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0;
+    border-radius: 5px;
+    object-fit: contain;
+    content-visibility: visible;
+  }
+}
+
+html.lightbox-open {
+  overflow: hidden;
+}

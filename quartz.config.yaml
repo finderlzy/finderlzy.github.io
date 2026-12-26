@@ -81,7 +81,7 @@ plugins:
     order: 50
     layout:
       position: right
-      priority: 30
+      priority: 10
   - source: "@quartz-community/description"
     enabled: true
     order: 70
@@ -110,7 +110,7 @@ plugins:
     enabled: true
     layout:
       position: right
-      priority: 10
+      priority: 30
       condition: not-index
   - source: "@quartz-community/search"
     enabled: true

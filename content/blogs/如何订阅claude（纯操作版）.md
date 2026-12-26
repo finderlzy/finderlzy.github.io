@@ -14,7 +14,6 @@ aliases:
 > 写于 2026-10-08
 > 更新于 2026-12-26
 > **Web版**： [Re：从零开始订阅claude](https://re0claude.us.ci/)
-<iframe src="https://www.youtube-nocookie.com/embed/BcTUtYYheyA" title="如何订阅claude（ios）" style="width: 100%; aspect-ratio: 16 / 9; border: 0;" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 
 ## 前言
 ---

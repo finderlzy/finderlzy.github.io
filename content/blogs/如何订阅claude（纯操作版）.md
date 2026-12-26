@@ -7,6 +7,9 @@ modified: 2026-10-12
 tags:
   - "claude"
   - "如何订阅claude"
+aliases:
+  - "writing/tech/subscribe-claude-quick/index"
+  - "writing/blog/subscribe-claude-quick/index"
 ---
 > 写于 2026-10-08
 > 更新于 2026-12-26

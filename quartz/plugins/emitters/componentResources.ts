@@ -1,3 +1,4 @@
+import { escapeHTML } from "../../util/escape"
 import { createHash } from "crypto"
 import { FullSlug, joinSegments } from "../../util/path"
 import { QuartzEmitterPlugin } from "../types"
@@ -154,36 +155,39 @@ function addGlobalPageResources(ctx: BuildCtx, componentResources: ComponentReso
 
       document.head.appendChild(umamiScript);
     `)
-  } else if (analytics?.provider === "goatcounter") {
+  } else if (analytics?.provider === "goatcounter" && analytics.websiteId) {
     componentResources.afterDOMLoaded.push(`
-      window.goatcounter = { no_onload: true };
+      const domain = ${js(cfg.baseUrl?.split("/")[0] ?? "")};
+      if (!domain || location.hostname === domain) {
+        window.goatcounter = { no_onload: true };
 
-      const endpoint = "https://" + ${js(analytics.websiteId)} + "." + ${js(analytics.host ?? "goatcounter.com")} + "/count";
-      // Both routers emit an initial nav. Register before loading count.js so
-      // cached scripts cannot count it twice, and slow scripts cannot miss it.
-      let goatcounterLoaded = false;
-      let pendingPageviews = [];
-      document.addEventListener('nav', () => {
-        const pageview = { path: location.pathname, title: document.title };
-        if (goatcounterLoaded) {
-          goatcounter.count(pageview);
-        } else {
-          pendingPageviews.push(pageview);
-        }
-      });
+        const endpoint = "https://" + ${js(analytics.websiteId)} + "." + ${js(analytics.host ?? "goatcounter.com")} + "/count";
+        // Both routers emit an initial nav. Register before loading count.js so
+        // cached scripts cannot count it twice, and slow scripts cannot miss it.
+        let goatcounterLoaded = false;
+        let pendingPageviews = [];
+        document.addEventListener('nav', () => {
+          const pageview = { path: location.pathname, title: document.title };
+          if (goatcounterLoaded) {
+            goatcounter.count(pageview);
+          } else {
+            pendingPageviews.push(pageview);
+          }
+        });
 
-      const goatcounterScript = document.createElement('script');
-      goatcounterScript.src = ${js(analytics.scriptSrc ?? "https://gc.zgo.at/count.js")};
-      goatcounterScript.defer = true;
-      goatcounterScript.setAttribute('data-goatcounter', endpoint);
-      goatcounterScript.onload = () => {
-        window.goatcounter.endpoint = endpoint;
-        goatcounterLoaded = true;
-        pendingPageviews.forEach((pageview) => goatcounter.count(pageview));
-        pendingPageviews = [];
-      };
+        const goatcounterScript = document.createElement('script');
+        goatcounterScript.src = ${js(analytics.scriptSrc ?? "https://gc.zgo.at/count.js")};
+        goatcounterScript.defer = true;
+        goatcounterScript.setAttribute('data-goatcounter', endpoint);
+        goatcounterScript.onload = () => {
+          window.goatcounter.endpoint = endpoint;
+          goatcounterLoaded = true;
+          pendingPageviews.forEach((pageview) => goatcounter.count(pageview));
+          pendingPageviews = [];
+        };
 
-      document.head.appendChild(goatcounterScript);
+        document.head.appendChild(goatcounterScript);
+      }
     `)
   } else if (analytics?.provider === "posthog") {
     const options = [
@@ -308,6 +312,30 @@ export const ComponentResources: QuartzEmitterPlugin = () => {
     name: "ComponentResources",
     async *emit(ctx, _content, resources) {
       const cfg = ctx.cfg.configuration
+      // Keep the dashboard shortcut out of the content graph, search, RSS and sitemap.
+      const analytics = cfg.analytics
+      if (analytics?.provider === "goatcounter" && analytics.websiteId) {
+        const url = escapeHTML(
+          `https://${analytics.websiteId}.${analytics.host ?? "goatcounter.com"}/`,
+        )
+        yield write({
+          ctx,
+          slug: "stats/index" as FullSlug,
+          ext: ".html",
+          content: `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="refresh" content="0;url=${url}">
+<title>访问统计</title>
+</head>
+<body><a href="${url}">登录查看访问统计</a></body>
+</html>`,
+        })
+      }
+
       // component specific scripts and styles
       const componentResources = getComponentResources(ctx)
       let googleFontsStyleSheet = ""

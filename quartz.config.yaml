@@ -6,7 +6,8 @@ configuration:
   enableSPA: true
   enablePopovers: true
   analytics:
-    provider: plausible
+    provider: goatcounter
+    websiteId: "finderlzy" # GoatCounter 账号名，留空时关闭统计
   locale: zh-CN
   baseUrl: finderlzy.github.io
   ignorePatterns:
